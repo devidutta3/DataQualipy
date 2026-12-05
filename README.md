@@ -1,266 +1,111 @@
+<h1 align="center">DataQualiPy</h1>
 
-# DataQualiPy
+<p align="center"><strong>Inspect dataset quality before analysis or model training.</strong></p>
 
-### A Lightweight Python Library for Dataset Quality Assessment and Profiling
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/pandas-150458?style=for-the-badge&logo=pandas&logoColor=white" alt="pandas" />
+</p>
 
-DataQualiPy is an open-source Python library designed to help developers, data scientists, and machine learning practitioners assess dataset quality before performing data analysis or training machine learning models.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#what-you-get">What you get</a> ·
+  <a href="#quality-score">Quality score</a> ·
+  <a href="#repository-guide">Repository guide</a>
+</p>
 
-It provides an easy-to-use interface for inspecting datasets, identifying missing values, detecting duplicate records, and generating descriptive dataset profiles.
+## Overview
 
----
+**DataQualiPy** is a lightweight Python library for auditing tabular data. Give it a CSV path or a pandas DataFrame to see how much data is missing, how many rows are duplicates, and which columns need a closer look. It returns dictionaries you can print in a notebook or use in a preprocessing script.
 
-## Features
+## Quick start
 
-- **Dataset Loading:** Load datasets from CSV files or Pandas DataFrames.
-- **Dataset Profiling:** Analyze dataset dimensions, column data types, missing values, unique values, and numerical statistics.
-- **Missing Value Analysis:** Identify missing values in datasets.
-- **Duplicate Detection:** Detect duplicate records.
-- **Quality Score:** Calculate an initial heuristic dataset quality score.
-- **Modular Architecture:** Designed to support additional validation and analysis features.
+Run the source from a local checkout. The current checkout has an empty `pyproject.toml`, so these commands make `src` available directly.
 
----
+**Windows PowerShell**
 
-## Installation
+```powershell
+git clone https://github.com/devidutta3/DataQualipy.git
+cd DataQualipy
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install pandas
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\python.exe
+```
 
-Install DataQualiPy using pip:
+**macOS or Linux**
 
 ```bash
-pip install dataqualipy
+git clone https://github.com/devidutta3/DataQualipy.git
+cd DataQualipy
+python3 -m venv .venv
+.venv/bin/python -m pip install pandas
+export PYTHONPATH=src
+.venv/bin/python
 ```
 
-**Note:** DataQualiPy is currently under active development. Some planned features may not yet be available.
-
----
-
-## Quick Start
-
-### 1. Import the library
-
-```python
-from dataqualipy import DataAudit
-```
-
-### 2. Load a CSV dataset
-
-```python
-audit = DataAudit("sample.csv")
-```
-
-You can also provide a Pandas DataFrame:
+Try a dataset with one duplicate row and one missing value.
 
 ```python
 import pandas as pd
 from dataqualipy import DataAudit
 
 df = pd.DataFrame({
-    "name": ["Rahul", "Priya", "Amit"],
-    "age": [21, 22, 20],
-    "marks": [85, 90, 75]
+    "student": ["Asha", "Asha", "Ravi"],
+    "marks": [88, 88, None],
 })
 
 audit = DataAudit(df)
+print(audit.run())
+
+marks = audit.profile()["column_profiles"]["marks"]
+print(marks["missing_percentage"])
 ```
-
-### 3. Perform dataset quality analysis
-
-```python
-result = audit.run()
-
-print(result)
-```
-
-Example output:
-
-```python
-{
-    "rows": 3,
-    "columns": 3,
-    "missing_values": 0,
-    "duplicates": 0,
-    "quality_score": 100.0
-}
-```
-
-### 4. Generate a dataset profile
-
-```python
-profile = audit.profile()
-
-print(profile)
-```
-
-The profiler provides:
-- Total number of rows and columns
-- Column data types
-- Missing-value counts
-- Missing-value percentages
-- Unique-value counts
-- Numerical statistics such as mean, median, standard deviation, minimum, and maximum
-
----
-
-## Project Structure
 
 ```text
-DataQualiPy/
-│
-├── src/
-│   └── dataqualipy/
-│       ├── __init__.py
-│       ├── core.py
-│       ├── profiler.py
-│       ├── validators.py
-│       ├── detectors.py
-│       ├── report.py
-│       └── exceptions.py
-│
-├── tests/
-│   ├── test_core.py
-│   ├── test_profiler.py
-│   └── test_integration.py
-│
-├── examples/
-│   ├── basic_usage.py
-│   └── sample.csv
-│
-├── README.md
-├── LICENSE
-├── .gitignore
-└── pyproject.toml
+{'rows': 3, 'columns': 2, 'missing_values': 1, 'duplicates': 1, 'quality_score': 50.0}
+33.33
 ```
 
----
+For a local CSV, use `DataAudit("students.csv")` with the same methods.
 
-## Technology Stack
+## What you get
 
-| Technology | Purpose |
-|---|---|
-| Python | Core programming language |
-| Pandas | Dataset manipulation and analysis |
-| NumPy | Numerical computing |
-| Pytest | Unit and integration testing |
-| Setuptools | Package building |
-| PyPI | Python package distribution |
+| Call | Output |
+| --- | --- |
+| `DataAudit(data).run()` | Row and column counts, total missing cells, duplicate rows after the first occurrence, and a heuristic score |
+| `DataAudit(data).profile()` | Dataset dimensions and per-column types, missing counts and percentages, distinct non-null counts, and numeric statistics |
+| `DatasetProfiler(df).profile()` | The same detailed profile when working directly with a pandas DataFrame. Import it from `dataqualipy.profiler`. |
 
----
+Numeric columns report the mean, median, sample standard deviation, minimum, and maximum when available. Boolean columns receive the regular column profile.
 
-## Development Setup
+> In the example, only one of six cells is missing, but one third of the `marks` values are missing. Check the column profile before deciding how to handle a feature or target.
 
-Clone the repository:
+## Quality score
 
-```bash
-git clone https://github.com/YOUR_USERNAME/DataQualiPy.git
-```
+The score subtracts the fraction of missing cells and the fraction of duplicate rows from 1, then multiplies by 100. It is floored at zero and rounded to two decimal places. A dataset with zero cells scores `0.0`.
 
-Navigate to the project:
+Use the score as a quick signal for missing data and duplicate rows. Check domain rules separately, such as whether marks fall within the allowed range.
 
-```bash
-cd DataQualiPy
-```
+## Repository guide
 
-Create a virtual environment:
+| Path | Role |
+| --- | --- |
+| [`src/dataqualipy/__init__.py`](src/dataqualipy/__init__.py) | Exposes the public `DataAudit` entry point |
+| [`src/dataqualipy/core.py`](src/dataqualipy/core.py) | Loads datasets and calculates the audit summary |
+| [`src/dataqualipy/profiler.py`](src/dataqualipy/profiler.py) | Builds the column-level profile |
+| [`tests/`](tests) | Tests the profiler and the public audit interface |
 
-```bash
-python -m venv .venv
-```
-
-Activate it on Windows:
+To run the tests, first set `PYTHONPATH` as shown above. On Windows:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\python.exe -m pip install pytest
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Install development dependencies:
+On macOS or Linux:
 
 ```bash
-python -m pip install -e ".[dev]"
+.venv/bin/python -m pip install pytest
+.venv/bin/python -m pytest -q
 ```
-
-Run tests:
-
-```bash
-python -m pytest -v
-```
-
----
-
-## Quality Score
-
-DataQualiPy currently uses an initial heuristic quality score based on missing cells and duplicate rows.
-
-The formula is:
-
-\[
-Q = \max(0, 100 \times (1 - M - D))
-\]
-
-Where:
-
-- \(Q\) = Dataset quality score
-- \(M\) = Ratio of missing cells to total cells
-- \(D\) = Ratio of duplicate rows to total rows
-
-**Disclaimer:** This is a preliminary heuristic, not a statistically validated measure of overall dataset quality. It does not currently account for incorrect values, inconsistent formats, or domain-specific validation rules.
-
----
-
-## Testing
-
-The project uses Pytest for automated testing.
-
-Current verified tests cover:
-
-- Dataset profiling
-- DataAudit integration
-- Basic dataset quality analysis
-
-Run all tests:
-
-```bash
-python -m pytest -v
-```
-
----
-
-## Roadmap
-
-- [x] CSV dataset loading
-- [x] Pandas DataFrame support
-- [x] Basic dataset quality analysis
-- [x] Dataset profiling
-- [x] Initial automated tests
-- [x] DataAudit and profiler integration
-- [ ] Missing-value validation
-- [ ] Duplicate detection module
-- [ ] Outlier detection using IQR and Z-score
-- [ ] Schema and data-type validation
-- [ ] Correlation analysis
-- [ ] HTML and JSON report generation
-- [ ] Comprehensive benchmarking
-- [ ] PyPI release
-
----
-
-## Contributing
-
-Contributions, suggestions, and bug reports are welcome.
-
-1. Fork the repository.
-2. Create a feature branch.
-3. Implement your changes.
-4. Add relevant tests.
-5. Submit a Pull Request.
-
----
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
----
-
-## Acknowledgements
-
-Built with Python and the open-source data science ecosystem.
-
-**DataQualiPy — Making Dataset Quality Assessment Simpler.**
