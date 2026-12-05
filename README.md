@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./dataqualipy-banner.png" alt="DataQualiPy banner featuring a magnifier over missing cells and duplicate rows" />
+</p>
+
 <h1 align="center">DataQualiPy</h1>
 
 <p align="center"><strong>Inspect dataset quality before analysis or model training.</strong></p>
